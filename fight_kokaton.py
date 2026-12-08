@@ -129,6 +129,22 @@ class Bomb:
         screen.blit(self.img, self.rct)
 
 
+class Explosion:
+    """撃ち落とされた爆弾の位置に短いアニメーションを表示する。"""
+
+    def __init__(self, center: tuple[int, int]):
+        image = pg.image.load("fig/explosion.gif").convert_alpha()
+        self.images = [image, pg.transform.flip(image, True, True)]
+        self.rct = image.get_rect(center=center)
+        self.life = 20  # 表示する残りフレーム数
+
+    def update(self, screen: pg.Surface):
+        self.life -= 1
+        if self.life > 0:
+            frame = (self.life // 4) % 2  # 4フレームごとに画像を切り替える
+            screen.blit(self.images[frame], self.rct)
+
+
 class Score:
     """撃ち落とした爆弾の数と、スコアの表示位置を持つ。"""
 
@@ -153,6 +169,7 @@ def main():
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     beams: list[Beam | None] = []  # 発射済みのビームをまとめて管理する
     screen_rct = screen.get_rect()
+    explosions: list[Explosion] = []
     clock = pg.time.Clock()
     tmr = 0
     happy_until = 0
@@ -170,6 +187,7 @@ def main():
                     bombs[i] = None  # 命中した爆弾とビームを後でまとめて取り除く
                     beams[j] = None
                     score.score += 1
+                    explosions.append(Explosion(bomb.rct.center))
                     happy_until = tmr + 25
                     break  # 同じ爆弾を複数回カウントしない
             if bombs[i] is not None and bird.rct.colliderect(bomb.rct):
@@ -197,6 +215,9 @@ def main():
             beam.update(screen)
         for bomb in bombs:
             bomb.update(screen)
+        for explosion in explosions:
+            explosion.update(screen)
+        explosions = [explosion for explosion in explosions if explosion.life > 0]
         score.update(screen)
         pg.display.update()
         tmr += 1
