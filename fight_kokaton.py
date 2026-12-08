@@ -94,9 +94,8 @@ class Beam:
         self.vx, self.vy = 5, 0
 
     def update(self, screen: pg.Surface):
-        if all(check_bound(self.rct)):
-            self.rct.move_ip(self.vx, self.vy)
-            screen.blit(self.img, self.rct)
+        self.rct.move_ip(self.vx, self.vy)
+        screen.blit(self.img, self.rct)
 
 
 class Bomb:
@@ -152,7 +151,8 @@ def main():
     bird = Bird((300, 200))
     score = Score()
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
-    beam = None  # ゲーム初期化時にはビームは存在しない
+    beams: list[Beam | None] = []  # 発射済みのビームをまとめて管理する
+    screen_rct = screen.get_rect()
     clock = pg.time.Clock()
     tmr = 0
     happy_until = 0
@@ -161,17 +161,18 @@ def main():
             if event.type == pg.QUIT:
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
-                beam = Beam(bird)  # スペースキーを押したときに生成する
+                beams.append(Beam(bird))
         screen.blit(bg_img, [0, 0])
         
         for i, bomb in enumerate(bombs):
-            if beam is not None and beam.rct.colliderect(bomb.rct):
-                bombs[i] = None  # 命中した爆弾だけを除外する
-                beam = None
-                score.score += 1  # 撃ち落とした爆弾1個につき1点
-                happy_until = tmr + 25
-                continue
-            if bird.rct.colliderect(bomb.rct):
+            for j, beam in enumerate(beams):
+                if beam is not None and beam.rct.colliderect(bomb.rct):
+                    bombs[i] = None  # 命中した爆弾とビームを後でまとめて取り除く
+                    beams[j] = None
+                    score.score += 1
+                    happy_until = tmr + 25
+                    break  # 同じ爆弾を複数回カウントしない
+            if bombs[i] is not None and bird.rct.colliderect(bomb.rct):
                 bird.change_img(8, screen)
                 font = pg.font.Font(None, 80)
                 text = font.render("Game Over", True, (255, 0, 0))
@@ -188,7 +189,11 @@ def main():
             normal_img = bird.img
             bird.change_img(6, screen)
             bird.img = normal_img  # 次のフレームに通常の向きを引き継ぐ
-        if beam is not None:
+        beams = [
+            beam for beam in beams
+            if beam is not None and screen_rct.colliderect(beam.rct)
+        ]
+        for beam in beams:
             beam.update(screen)
         for bomb in bombs:
             bomb.update(screen)
