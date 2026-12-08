@@ -207,7 +207,7 @@ def main():
                 time.sleep(1)
                 return
 
-        bombs = [bomb for bomb in bombs if bomb is not None]
+        bombs = [bomb for bomb in bombs if bomb is not None] #ビームが当たった爆弾はNoneにしているから、残った爆弾だけでリストを作り直す
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
