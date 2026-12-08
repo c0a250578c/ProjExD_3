@@ -1,3 +1,4 @@
+import math
 import os
 import random
 import sys
@@ -56,6 +57,7 @@ class Bird:
         self.img = __class__.imgs[(+5, 0)]
         self.rct: pg.Rect = self.img.get_rect()
         self.rct.center = xy
+        self.dire = (5, 0)  # 操作していない間も最後に向いた方向を覚える
 
     def change_img(self, num: int, screen: pg.Surface):
         """
@@ -81,17 +83,23 @@ class Bird:
         if check_bound(self.rct) != (True, True):
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
         if not (sum_mv[0] == 0 and sum_mv[1] == 0):
-            self.img = __class__.imgs[tuple(sum_mv)]
+            self.dire = tuple(sum_mv)
+            self.img = __class__.imgs[self.dire]
         screen.blit(self.img, self.rct)
 
 
 class Beam:
-    """こうかとんの右側から飛ぶビーム。"""
+    """こうかとんが向いている方向へ飛ぶビーム。"""
 
     def __init__(self, bird: Bird):
-        self.img = pg.image.load("fig/beam.png").convert_alpha()
-        self.rct = self.img.get_rect(midleft=bird.rct.midright)  # ビームの左端を鳥の右端に合わせる
-        self.vx, self.vy = 5, 0
+        self.vx, self.vy = bird.dire
+        image = pg.image.load("fig/beam.png").convert_alpha()
+        # 画面のY軸は下向きなので、角度を求めるときに符号を反転する。
+        angle = math.degrees(math.atan2(-self.vy, self.vx))
+        self.img = pg.transform.rotozoom(image, angle, 1)
+        center_x = bird.rct.centerx + bird.rct.width * self.vx // 5
+        center_y = bird.rct.centery + bird.rct.height * self.vy // 5
+        self.rct = self.img.get_rect(center=(center_x, center_y))
 
     def update(self, screen: pg.Surface):
         self.rct.move_ip(self.vx, self.vy)
