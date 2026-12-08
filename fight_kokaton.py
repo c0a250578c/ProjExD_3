@@ -83,7 +83,7 @@ class Bird:
         if check_bound(self.rct) != (True, True):
             self.rct.move_ip(-sum_mv[0], -sum_mv[1])
         if not (sum_mv[0] == 0 and sum_mv[1] == 0):
-            self.dire = tuple(sum_mv)
+            self.dire = tuple(sum_mv)  # キー入力の合計から新しい向きを覚える
             self.img = __class__.imgs[self.dire]
         screen.blit(self.img, self.rct)
 
@@ -92,13 +92,13 @@ class Beam:
     """こうかとんが向いている方向へ飛ぶビーム。"""
 
     def __init__(self, bird: Bird):
-        self.vx, self.vy = bird.dire
+        self.vx, self.vy = bird.dire  # 鳥の向きをビームの横・縦の速度に使う
         image = pg.image.load("fig/beam.png").convert_alpha()
         # 画面のY軸は下向きなので、角度を求めるときに符号を反転する。
         angle = math.degrees(math.atan2(-self.vy, self.vx))
-        self.img = pg.transform.rotozoom(image, angle, 1)
-        center_x = bird.rct.centerx + bird.rct.width * self.vx // 5
-        center_y = bird.rct.centery + bird.rct.height * self.vy // 5
+        self.img = pg.transform.rotozoom(image, angle, 1)  # 大きさを変えず、進行方向へ画像を回転する
+        center_x = bird.rct.centerx + bird.rct.width * self.vx // 5  # 鳥の進行方向へ横の発射位置をずらす
+        center_y = bird.rct.centery + bird.rct.height * self.vy // 5  # 鳥の進行方向へ縦の発射位置をずらす
         self.rct = self.img.get_rect(center=(center_x, center_y))
 
     def update(self, screen: pg.Surface):
@@ -142,12 +142,12 @@ class Explosion:
 
     def __init__(self, center: tuple[int, int]):
         image = pg.image.load("fig/explosion.gif").convert_alpha()
-        self.images = [image, pg.transform.flip(image, True, True)]
-        self.rct = image.get_rect(center=center)
+        self.images = [image, pg.transform.flip(image, True, True)]  # 元画像と上下左右を反転した画像を用意する
+        self.rct = image.get_rect(center=center)  # 爆発の中心を命中した爆弾の中心に合わせる
         self.life = 20  # 表示する残りフレーム数
 
     def update(self, screen: pg.Surface):
-        self.life -= 1
+        self.life -= 1  # 1フレーム描くたびに残り時間を減らす
         if self.life > 0:
             frame = (self.life // 4) % 2  # 4フレームごとに画像を切り替える
             screen.blit(self.images[frame], self.rct)
@@ -158,13 +158,13 @@ class Score:
 
     def __init__(self):
         self.fonto = pg.font.Font(None, 50)
-        self.score = 0
-        self.img = self.fonto.render(f"Score: {self.score}", 0, (0, 0, 255))
+        self.score = 0  # 撃ち落とした爆弾の数を0から数える
+        self.img = self.fonto.render(f"Score: {self.score}", 0, (0, 0, 255))  # 現在の点数を青い文字画像にする
         self.rct = self.img.get_rect()
         self.rct.center = (100, HEIGHT - 50)  # 左から100、画面下から50ピクセル
 
     def update(self, screen: pg.Surface):
-        self.img = self.fonto.render(f"Score: {self.score}", 0, (0, 0, 255))
+        self.img = self.fonto.render(f"Score: {self.score}", 0, (0, 0, 255))  # 現在の点数を青い文字画像にする
         screen.blit(self.img, self.rct)
 
 
@@ -173,11 +173,11 @@ def main():
     screen = pg.display.set_mode((WIDTH, HEIGHT))    
     bg_img = pg.image.load("fig/pg_bg.jpg")
     bird = Bird((300, 200))
-    score = Score()
+    score = Score()  # ゲーム開始時にスコアを一度だけ作る
     bombs = [Bomb((255, 0, 0), 10) for _ in range(NUM_OF_BOMBS)]
     beams: list[Beam | None] = []  # 発射済みのビームをまとめて管理する
     screen_rct = screen.get_rect()
-    explosions: list[Explosion] = []
+    explosions: list[Explosion] = []  # 表示中の爆発をまとめて管理する
     clock = pg.time.Clock()
     tmr = 0
     happy_until = 0
@@ -186,16 +186,16 @@ def main():
             if event.type == pg.QUIT:
                 return
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
-                beams.append(Beam(bird))
+                beams.append(Beam(bird))  # 先に撃ったビームも残したまま1発追加する
         screen.blit(bg_img, [0, 0])
         
         for i, bomb in enumerate(bombs):
-            for j, beam in enumerate(beams):
+            for j, beam in enumerate(beams):  # 各ビームの番号と本体を取り出して命中を調べる
                 if beam is not None and beam.rct.colliderect(bomb.rct):
                     bombs[i] = None  # 命中した爆弾とビームを後でまとめて取り除く
-                    beams[j] = None
-                    score.score += 1
-                    explosions.append(Explosion(bomb.rct.center))
+                    beams[j] = None  # 命中済みのビームに取り除く印を付ける
+                    score.score += 1  # 撃ち落とした爆弾1個につき1点を加える
+                    explosions.append(Explosion(bomb.rct.center))  # 命中した爆弾の中心に爆発を作る
                     happy_until = tmr + 25
                     break  # 同じ爆弾を複数回カウントしない
             if bombs[i] is not None and bird.rct.colliderect(bomb.rct):
@@ -217,16 +217,16 @@ def main():
             bird.img = normal_img  # 次のフレームに通常の向きを引き継ぐ
         beams = [
             beam for beam in beams
-            if beam is not None and screen_rct.colliderect(beam.rct)
+            if beam is not None and screen_rct.colliderect(beam.rct)  # 未命中で画面と重なるビームだけ残す
         ]
         for beam in beams:
-            beam.update(screen)
+            beam.update(screen)  # 残ったビームを1発ずつ動かして描く
         for bomb in bombs:
             bomb.update(screen)
         for explosion in explosions:
-            explosion.update(screen)
-        explosions = [explosion for explosion in explosions if explosion.life > 0]
-        score.update(screen)
+            explosion.update(screen)  # 爆発ごとに残り時間を更新して描く
+        explosions = [explosion for explosion in explosions if explosion.life > 0]  # 表示時間が終わった爆発を除く
+        score.update(screen)  # 画面更新の直前に現在の点数を描く
         pg.display.update()
         tmr += 1
         clock.tick(50)
