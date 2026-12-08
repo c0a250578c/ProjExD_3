@@ -153,8 +153,10 @@ def main():
             happy_until = tmr + 25  # 最大50 FPSで約0.5秒間表示する
 
         if bomb is not None and bird.rct.colliderect(bomb.rct):
-            # ゲームオーバー時に，こうかとん画像を切り替え，1秒間表示させる
             bird.change_img(8, screen)
+            font = pg.font.Font(None, 80)
+            text = font.render("Game Over", True, (255, 0, 0))
+            screen.blit(text, (WIDTH // 2 - 150, HEIGHT // 2))
             pg.display.update()
             time.sleep(1)
             return
