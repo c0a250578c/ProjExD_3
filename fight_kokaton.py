@@ -146,7 +146,11 @@ def main():
                 beam = Beam(bird)  # スペースキーを押したときに生成する
         screen.blit(bg_img, [0, 0])
         
-        if bird.rct.colliderect(bomb.rct):
+        if bomb is not None and beam is not None and beam.rct.colliderect(bomb.rct):
+            bomb = None
+            beam = None
+
+        if bomb is not None and bird.rct.colliderect(bomb.rct):
             # ゲームオーバー時に，こうかとん画像を切り替え，1秒間表示させる
             bird.change_img(8, screen)
             pg.display.update()
@@ -157,7 +161,8 @@ def main():
         bird.update(key_lst, screen)
         if beam is not None:
             beam.update(screen)
-        bomb.update(screen)
+        if bomb is not None:
+            bomb.update(screen)
         pg.display.update()
         tmr += 1
         clock.tick(50)
