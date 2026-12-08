@@ -138,6 +138,7 @@ def main():
     beam = None  # ゲーム初期化時にはビームは存在しない
     clock = pg.time.Clock()
     tmr = 0
+    happy_until = 0
     while True:
         for event in pg.event.get():
             if event.type == pg.QUIT:
@@ -149,6 +150,7 @@ def main():
         if bomb is not None and beam is not None and beam.rct.colliderect(bomb.rct):
             bomb = None
             beam = None
+            happy_until = tmr + 25  # 最大50 FPSで約0.5秒間表示する
 
         if bomb is not None and bird.rct.colliderect(bomb.rct):
             # ゲームオーバー時に，こうかとん画像を切り替え，1秒間表示させる
@@ -159,6 +161,10 @@ def main():
 
         key_lst = pg.key.get_pressed()
         bird.update(key_lst, screen)
+        if tmr < happy_until:
+            normal_img = bird.img
+            bird.change_img(6, screen)
+            bird.img = normal_img  # 次のフレームに通常の向きを引き継ぐ
         if beam is not None:
             beam.update(screen)
         if bomb is not None:
